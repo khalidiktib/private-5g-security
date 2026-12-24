@@ -1,0 +1,1 @@
+5/5 scénarios conformes; médiane 0.162 ms (local, hors réseau).

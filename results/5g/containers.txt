@@ -1,0 +1,16 @@
+CONTAINER ID   IMAGE             COMMAND                  CREATED          STATUS          PORTS                                                                              NAMES
+f8ff69b9a2c2   docker_ueransim   "/ueransim_image_ini…"   4 minutes ago    Up 3 minutes    4997/udp                                                                           nr_ue
+455fb11dd5b1   docker_ueransim   "/ueransim_image_ini…"   4 minutes ago    Up 4 minutes    2152/udp, 4997/udp, 38412/sctp                                                     nr_gnb
+fb86b16c84a8   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   2152/udp, 8805/udp, 9091/tcp                                                       upf
+e10bce008cfb   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   3868/sctp, 3868/tcp, 5868/tcp, 2123/udp, 7777/tcp, 8805/udp, 5868/sctp, 9091/tcp   smf
+3f41a5f956ec   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp, 9091/tcp, 38412/sctp                                                     amf
+a8620ee4b870   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           ausf
+3f1d0f1e42a9   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           udm
+b53a95580425   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           bsf
+1432fa289e3d   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           udr
+023327f20dfb   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp, 9091/tcp                                                                 pcf
+31b7e90a8b0b   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           nssf
+08b01e9608b9   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   0.0.0.0:9999->9999/tcp, [::]:9999->9999/tcp                                        webui
+22da503ee01e   docker_open5gs    "/open5gs_init.sh"       14 minutes ago   Up 14 minutes   7777/tcp                                                                           scp
+6fd73bf39d11   docker_open5gs    "/open5gs_init.sh"       18 minutes ago   Up 14 minutes   7777/tcp                                                                           nrf
+647177ba6d01   mongo:6.0         "docker-entrypoint.s…"   18 minutes ago   Up 14 minutes   27017/tcp, 27017/udp                                                               mongo

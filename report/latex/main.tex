@@ -1,0 +1,252 @@
+\documentclass{rapportINPTCLOUD}
+% Conserver le fichier rapportINPTCLOUD.cls et les logos du modèle INPT.
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{csquotes}
+\usepackage{biblatex}
+\usepackage{appendix}
+\addbibresource{bibtex.bib}
+\graphicspath{{figures/}}
+\title{Étude des risques liés aux réseaux privés 5G}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\preuve}[3]{\begin{figure}[!htbp]\centering\IfFileExists{figures/#1}{\includegraphics[width=#2\linewidth,height=.42\textheight,keepaspectratio]{#1}}{\fbox{\parbox{.85\linewidth}{Image à importer : \texttt{\detokenize{#1}}}}}\caption{#3}\end{figure}}
+% Version longue : true. Version condensée : false (pagination à vérifier).
+\newif\ifversionlongue
+\versionlonguefalse
+\newcommand{\pagebloc}{\ifversionlongue\clearpage\fi}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,frame=single,showstringspaces=false}
+\begin{document}
+\titre{Étude des risques liés aux réseaux privés 5G}
+\sujet{Projet 5 -- Private 5G Networks -- Groupe 5}
+\Encadrants{[Nom de l'encadrant]}
+\eleves{Kaouthar \textsc{BOUTJANOUITE} \\
+Wissal \textsc{EL ABDOUSSI} \\
+Khalid \textsc{IKTIB} \\
+Iliace \textsc{NASSOUH} \\
+Nouhaila \textsc{SALAHMI} \\
+Mustapha \textsc{SELLAM}}
+\fairemarges
+\fairepagedegarde
+\setcounter{tocdepth}{1}
+\tabledematieres
+\clearpage
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+Les réseaux privés de cinquième génération offrent aux organisations une infrastructure mobile adaptée à leurs besoins de couverture, de disponibilité et de contrôle des données. Toutefois, la maîtrise locale du réseau ne garantit pas sa sécurité. Ce projet étudie les risques associés à un réseau privé 5G et confronte plusieurs hypothèses à un laboratoire logiciel déployé avec Open5GS, UERANSIM et Docker sous Ubuntu WSL2.
+
+Les expérimentations réalisées le 24 décembre 2026 montrent qu'un abonné provisionné s'enregistre, établit une session PDU et communique avec la passerelle du réseau simulé. Les cinq requêtes ICMP de référence présentent une perte nulle et un RTT moyen de 2,442 ms. Un abonné fictif inconnu est rejeté. Une capture de vingt paquets GTP-U montre que les adresses IP internes et les données ICMP sont lisibles au point de capture N3. Enfin, un prototype d'authentification applicative fondé sur Ed25519 valide sept tests unitaires et cinq scénarios de contrôle d'accès. Un registre blockchain permissionné est proposé comme extension, sans déploiement du contrat Solidity.
+
+\textbf{Mots-clés :} réseau privé 5G, Open5GS, UERANSIM, 5G-AKA, GTP-U, Wireshark, Ed25519, blockchain.
+\section{Introduction}
+L'industrie connectée repose sur des échanges entre capteurs, automates, robots et plateformes de supervision. La 5G privée peut répondre à ces besoins par une infrastructure dédiée et des politiques adaptées au site. Une interruption, une divulgation de données ou une commande non autorisée peuvent cependant affecter la production et la sûreté des opérations.
+
+\subsection{Problématique et objectifs}
+Comment évaluer les risques de sécurité d'un réseau privé 5G, vérifier ses contrôles d'accès et proposer une authentification complémentaire pour les services critiques ? Le travail associe une étude des vulnérabilités, un déploiement 5G simulé, une analyse des traces et un prototype applicatif. Le périmètre est limité à des équipements fictifs et à un réseau expérimental contrôlé ; aucune mesure radio réelle ni attaque sur un réseau tiers n'est effectuée.
+\pagebloc
+\section{Architecture des réseaux privés 5G}
+\subsection{Principes et modèles de déploiement}
+La norme 3GPP distingue les réseaux non publics autonomes (SNPN) et ceux intégrés à un réseau public (PNI-NPN) \cite{ts23501}. Dans le premier cas, l'organisation dispose d'une infrastructure et de politiques propres ; dans le second, certaines fonctions ou ressources peuvent être fournies par un opérateur. Notre laboratoire reproduit une architecture 5G Standalone dédiée, sans prétendre implémenter toutes les fonctionnalités d'un SNPN normalisé.
+\subsection{Fonctions du cœur de réseau}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Fonction & Rôle dans le laboratoire \\\midrule
+AMF & Gestion de l'accès, de l'enregistrement et de la mobilité.\\
+AUSF & Participation à l'authentification de l'abonné.\\
+UDM / UDR & Gestion et stockage des données d'abonnement.\\
+SMF & Établissement et gestion des sessions PDU.\\
+UPF & Acheminement des paquets du plan utilisateur.\\
+NRF / SCP & Découverte et communication des fonctions réseau.\\
+PCF / NSSF & Politiques et sélection de tranche réseau.\\
+MongoDB & Persistance des données d'abonnés.\\\bottomrule
+\end{tabularx}\caption{Fonctions principales du cœur 5G.}\end{table}
+\subsection{Interfaces et séparation des plans}
+Le plan de contrôle transporte la signalisation nécessaire à l'enregistrement, à l'authentification et à l'établissement des sessions. Le plan utilisateur transporte les données. L'interface N1 relie logiquement l'UE à l'AMF (NAS), N2 relie le gNodeB à l'AMF (NGAP sur SCTP), N3 relie le gNodeB à l'UPF (GTP-U), N4 relie le SMF à l'UPF (PFCP), et N6 permet l'accès au réseau de données.
+
+Cette séparation est fondamentale : réussir l'authentification ne signifie pas que chaque flux utilisateur est confidentiel ou que toutes les applications sont autorisées.
+\pagebloc
+\section{Sécurité native et surfaces d'attaque}
+\subsection{Authentification 5G-AKA}
+Le mécanisme 5G-AKA repose sur un secret d'abonnement provisionné et permet l'authentification mutuelle ainsi que la dérivation de clés de session \cite{ts33501}. Le SUPI identifie l'abonné de manière permanente ; le SUCI peut en protéger la confidentialité selon le schéma configuré. Les numéros de séquence participent à la fraîcheur de l'authentification. La protection NAS est négociée au cours de la procédure de sécurité.
+
+L'authentification réseau ne doit pas être confondue avec l'autorisation applicative : un terminal admis sur le réseau peut ne pas avoir le droit de piloter une machine ou de consulter des données sensibles.
+\subsection{Risques spécifiques au contexte industriel}
+Une infrastructure privée peut être exposée à la compromission d'équipements, aux erreurs de configuration, aux identifiants administratifs faibles, à la fuite de secrets d'abonnement et à l'indisponibilité des fonctions du cœur. Un réseau partagé entre plusieurs catégories de terminaux doit aussi limiter les déplacements latéraux et isoler les services critiques.
+
+Sur N3, GTP-U assure l'encapsulation du paquet utilisateur mais ne chiffre pas lui-même son contenu. En l'absence de protection complémentaire, un observateur disposant d'un accès au transport peut lire les flux non protégés. Sur les interfaces de gestion, une authentification insuffisante peut permettre des modifications des profils d'abonnés ou des politiques réseau.
+\subsection{Hypothèses et limites de l'étude}
+Nous étudions un abonné inconnu, un observateur autorisé au point de capture et des erreurs de gestion des autorisations applicatives. Les tests ne cherchent pas à contourner la cryptographie 5G, ne simulent pas de brouillage radio et ne démontrent pas une vulnérabilité universelle de la norme. Les scénarios sont interprétés dans le contexte précis du laboratoire.
+\pagebloc
+\section{Analyse et hiérarchisation des risques}
+La vraisemblance (V) et l'impact (I) sont estimés sur une échelle qualitative de 1 à 3. Le score $R=V\times I$ sert à prioriser les contre-mesures. Cette notation est une hypothèse d'analyse pour un site industriel, non une fréquence mesurée.
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{XcccX}\toprule
+Risque & V & I & R & Contre-mesure \\\midrule
+Accès applicatif non autorisé & 3 & 3 & 9 & Identité et autorisation par service\\
+Compromission de l'administration & 2 & 3 & 6 & MFA, restriction des accès, audit\\
+Interception de flux non protégés & 2 & 3 & 6 & IPsec, TLS, segmentation\\
+Fuite des secrets d'abonnement & 2 & 3 & 6 & Coffre de secrets, contrôle des droits\\
+Indisponibilité du cœur 5G & 2 & 3 & 6 & Supervision et redondance\\
+Rejeu applicatif & 2 & 2 & 4 & Nonce unique et expiration\\\bottomrule
+\end{tabularx}\caption{Matrice qualitative des risques.}\end{table}
+\subsection{Interprétation}
+L'accès applicatif non autorisé est prioritaire car le contrôle d'accès réseau ne suffit pas à distinguer les permissions de chaque équipement dans un service industriel. La compromission du plan de gestion peut modifier les règles de sécurité à la source. La confidentialité dépend de plusieurs couches : la protection radio et NAS ne dispense pas du chiffrement de transport ou de bout en bout.
+
+Les risques de disponibilité et de segmentation restent importants, mais ils ne sont pas mesurés dans ce projet. Les deux expérimentations réseau portent sur le refus d'un abonné inconnu et la visibilité du trafic N3. Le prototype applicatif traite séparément la possession de clé, la révocation et le rejeu.
+\pagebloc
+\section{Mise en place du laboratoire expérimental}
+\subsection{Environnement matériel et logiciel}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Composant & Configuration observée \\\midrule
+Machine & Intel Core i7-1165G7, 8 threads, 16 Go RAM\\
+Système & Windows 11, Ubuntu 24.04 sous WSL2\\
+Docker & 29.8.2, Compose 5.6.0, 7,6 Gio attribués\\
+Open5GS & v2.8.0-48-gf87da61\\
+UERANSIM & v3.2.6\\
+Python / Wireshark & 3.12.3 / 4.6.3\\\bottomrule
+\end{tabularx}\caption{Environnement utilisé pour les expérimentations.}\end{table}
+\subsection{Déploiement et reproductibilité}
+Le laboratoire réutilise le dépôt \code{docker\_open5gs} \cite{docker5gs}, révision \texttt{da68435950ae1a761e5d}\allowbreak\texttt{812aace5b6281b855da2}, avec les images Open5GS \cite{open5gs} et UERANSIM. Docker permet de séparer les fonctions et de reproduire la configuration. Le test SCTP et la présence de TUN ont été validés. Le premier démarrage a échoué en raison de l'image manquante \code{docker\_metrics}. Les services de supervision metrics et Grafana ont donc été exclus du démarrage, sans supprimer les fonctions nécessaires au réseau.
+\begin{lstlisting}[language=bash]
+bash setup.sh
+bash lab/check.sh
+bash lab/prepare.sh
+bash lab/start.sh
+bash lab/ran.sh
+\end{lstlisting}
+Treize conteneurs du cœur et deux conteneurs UERANSIM ont fonctionné. L'interface WebUI permet de provisionner les abonnés fictifs. Les scripts et résultats sont conservés dans le projet ; les captures sont issues de la machine cible.
+\pagebloc
+\section{Configuration de l'abonné et du réseau}
+Le PLMN de test est 001/01. L'abonné légitime est provisionné avec les paramètres cohérents entre le fichier d'environnement UERANSIM et Open5GS. Le type USIM est OP, le DNN est \code{internet}, le SST vaut 1 et le type de session est IPv4. Les secrets affichés dans les captures sont des valeurs fictives de laboratoire, à ne jamais réutiliser en production.
+\preuve{abonne_saisie.png}{.82}{Provisionnement de l'abonné fictif dans Open5GS WebUI.}
+\preuve{slice_session.png}{.82}{Configuration de la tranche et de la session IPv4.}
+\pagebloc
+\subsection{Validation du profil et topologie}
+\preuve{abonne_valide.png}{.74}{Profil enregistré : service autorisé, SST 1 et DNN internet.}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Élément & Adresse observée \\\midrule
+AMF & 172.22.0.10\\
+gNodeB & 172.22.0.23\\
+UE (Ethernet Docker) & 172.22.0.24\\
+UPF (Ethernet Docker) & 172.22.0.8\\
+UE (interface 5G) & 192.168.100.2/32\\
+Passerelle UPF (ogstun) & 192.168.100.1/24\\\bottomrule
+\end{tabularx}\caption{Adresses du laboratoire et du plan utilisateur.}\end{table}
+Le réseau Docker transporte les communications entre les composants. Les interfaces virtuelles \code{uesimtun0} et \code{ogstun} permettent de distinguer les flux utilisateur des simples échanges Ethernet entre conteneurs. Le port de gestion 9999 était publié sur toutes les interfaces : sa restriction à localhost est recommandée, mais n'a pas été vérifiée expérimentalement.
+\pagebloc
+\section{Expérimentation 1 : fonctionnement du réseau}
+\subsection{Enregistrement et établissement de session}
+Les logs du gNodeB confirment la connexion SCTP et la réussite de NG Setup. Les traces UE montrent la sélection du PLMN 001/01, l'établissement RRC, la réception de Registration Accept et la création de la session PDU. L'interface virtuelle est ensuite active avec l'adresse 192.168.100.2.
+\begin{lstlisting}
+SCTP connection established
+NG Setup procedure is successful
+Initial Registration is successful
+PDU Session establishment is successful PSI[1]
+TUN interface[uesimtun0, 192.168.100.2] is up.
+\end{lstlisting}
+\subsection{Mesure de connectivité}
+La commande de ping impose l'interface 5G virtuelle afin de vérifier le plan utilisateur et non une communication directe par le réseau Docker.
+\begin{lstlisting}[language=bash]
+docker exec nr_ue ping -I uesimtun0 -c 5 192.168.100.1
+\end{lstlisting}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Indicateur & Résultat de référence \\\midrule
+Paquets envoyés / reçus & 5 / 5\\
+Perte & 0 \%\\
+RTT minimum & 1,168 ms\\
+RTT moyen & 2,442 ms\\
+RTT maximum & 3,216 ms\\
+Dispersion mdev & 0,791 ms\\\bottomrule
+\end{tabularx}\caption{Mesures issues de ping\_baseline.txt.}\end{table}
+Le faible RTT est propre à un environnement logiciel local. Cinq mesures suffisent à illustrer la connectivité, mais pas à établir une distribution représentative d'un réseau industriel réel.
+\pagebloc
+\section{Expérimentation 2 : accès non autorisé}
+\subsection{Protocole}
+Un second équipement fictif est lancé dans un conteneur distinct avec un IMSI absent de la base Open5GS (001011234567999). L'abonné légitime (001011234567895) reste actif. L'objectif est de vérifier que l'accès au plan de données est refusé, sans chercher à contourner l'authentification.
+\subsection{Résultat et interprétation}
+Le second terminal établit une liaison RRC, mais son enregistrement est rejeté. Les logs AMF signalent un SUCI introuvable et un rejet d'enregistrement. Le terminal affiche :
+\begin{lstlisting}
+Initial Registration failed [FIVEG_SERVICES_NOT_ALLOWED]
+\end{lstlisting}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{Xll}\toprule
+Critère & UE légitime & UE inconnu \\\midrule
+Connexion RRC & Réussie & Réussie\\
+Enregistrement & Accepté & Refusé\\
+Session PDU & Établie & Absente\\
+Interface uesimtun0 & Présente & Absente\\
+Adresse IP 5G & 192.168.100.2 & Aucune\\\bottomrule
+\end{tabularx}\caption{Comparaison du scénario positif et du contrôle négatif.}\end{table}
+Le test valide le contrôle d'accès pour un abonné non provisionné. L'équipement refusé dispose néanmoins d'une interface Ethernet Docker : celle-ci appartient au laboratoire et ne constitue pas un accès au plan de données 5G. Après arrêt du second conteneur, trois pings de l'abonné légitime ont réussi, sans perte. Les journaux \code{ue\_unauthorized.log} et \code{amf\_unauthorized.log} constituent les preuves de ce résultat.
+\pagebloc
+\section{Expérimentation 3 : confidentialité sur N3}
+\subsection{Acquisition du trafic}
+La capture est réalisée sur l'interface Ethernet du conteneur UPF, au sein du laboratoire autorisé. Dix requêtes ICMP sont émises par l'UE légitime pendant la capture. Le filtre UDP 2152 limite l'observation au trafic GTP-U.
+\preuve{tcpdump.png}{.95}{Démarrage de la capture sur l'UPF.}
+\preuve{ping_capture.png}{.95}{Génération de trafic ICMP par le terminal légitime.}
+Le fichier PCAP est exporté vers Windows puis ouvert dans Wireshark. Le filtre d'affichage \code{gtp} permet d'examiner les paquets encapsulés. Vingt paquets correspondent à ce filtre dans la capture sauvegardée. Il s'agit d'une observation passive de trafic fictif ; aucun flux externe au laboratoire n'est capturé.
+\pagebloc
+\subsection{Analyse de la capture Wireshark}
+\preuve{wireshark_gtpu.png}{1}{Capture réelle du paquet GTP-U numéro 5 : IP externe, tunnel, IP interne et ICMP.}
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Champ & Valeur observée \\\midrule
+Taille du paquet & 142 octets\\
+IP externe source / destination & 172.22.0.23 / 172.22.0.8\\
+Transport & UDP 2152\\
+Message / TEID & T-PDU (0xff) / 31656\\
+IP interne source / destination & 192.168.100.2 / 192.168.100.1\\
+Charge utile & ICMP Echo Request, données lisibles\\\bottomrule
+\end{tabularx}\caption{Décodage du paquet sélectionné.}\end{table}
+GTP-U encapsule les données mais n'assure pas leur confidentialité. La lisibilité des paquets internes montre un risque d'exposition si un acteur accède au point de transport non protégé. IPsec, segmentation et TLS applicatif sont des mesures complémentaires. Cette preuve ne démontre ni une interception radio ni un déchiffrement HTTPS.
+\pagebloc
+\section{Mécanisme d'authentification avancé}
+\subsection{Principe de preuve de possession}
+Le mécanisme proposé complète l'authentification 5G-AKA au niveau d'un service industriel. Chaque équipement dispose d'une paire de clés Ed25519 \cite{rfc8032}. Lors de l'enrôlement, l'administrateur associe la clé publique à une identité autorisée. La clé privée demeure sur le dispositif.
+\begin{enumerate}
+\item Le dispositif demande un challenge au service.
+\item Le service génère un nonce aléatoire de 32 octets, valable 30 secondes.
+\item Le dispositif signe le nonce et le contexte applicatif avec sa clé privée.
+\item Le service contrôle la fraîcheur, l'état d'autorisation et la signature.
+\item Le nonce est consommé ; une demande rejouée ou révoquée est refusée.
+\end{enumerate}
+\subsection{Registre et proposition blockchain}
+Le prototype Python utilise un journal local chaîné par hachage. Une modification non accompagnée d'un recalcul est détectable. Cette propriété ne rend pas le registre immuable face à un administrateur disposant d'un contrôle complet du fichier.
+
+Le contrat Solidity \code{DeviceRegistry.sol} propose une gestion des autorisations sur une chaîne EVM permissionnée, avec des opérations d'inscription et de révocation réservées à l'administrateur \cite{solidity}. La passerelle applicative vérifierait la signature hors chaîne et consulterait l'état du registre. Une telle architecture peut faciliter l'audit entre plusieurs acteurs, mais introduit des contraintes de disponibilité, de gouvernance et de gestion des clés.
+
+Le contrat n'a pas été compilé ni déployé dans ce projet. La blockchain distribuée reste une proposition ; le prototype local n'est ni une implémentation de consensus ni une modification du protocole 5G-AKA.
+\pagebloc
+\section{Évaluation du prototype applicatif}
+Les tests Python ont été exécutés sur la machine cible indépendamment du réseau 5G. Sept tests unitaires valident l'accès légitime, l'identité inconnue, la signature incorrecte, le rejeu, la révocation, l'expiration et la détection d'altération du journal. Les cinq scénarios de démonstration sont conformes.
+\begin{table}[!htbp]\centering\small
+\begin{tabularx}{\linewidth}{Xll}\toprule
+Scénario & Attendu & Observé \\\midrule
+Autorisé & Accepté & Accepté\\
+Inconnu & Refusé & Refusé\\
+Signature incorrecte & Refusé & Refusé\\
+Rejeu & Refusé & Refusé\\
+Révoqué & Refusé & Refusé\\\bottomrule
+\end{tabularx}\caption{Résultats des cinq scénarios du prototype.}\end{table}
+\preuve{latence.png}{.76}{Distribution des 200 mesures de latence locale du prototype.}
+La médiane calculée sur le fichier CSV est de 0,123 ms, avec un minimum de 0,120 ms et un maximum de 0,278 ms. Ces valeurs concernent les opérations locales de challenge, signature et vérification. Elles ne mesurent ni le transport 5G ni les délais de consensus. Le prototype démontre la faisabilité des contrôles applicatifs, mais pas une amélioration chiffrée de la sécurité du réseau.
+\pagebloc
+\section{Recommandations et discussion}
+\subsection{Mesures de protection}
+La première priorité consiste à isoler le plan de gestion, remplacer les identifiants par défaut, limiter l'exposition de WebUI et appliquer des droits minimaux. Les secrets d'abonnement doivent être conservés dans un stockage protégé. Les fonctions du cœur doivent être maintenues à jour et surveillées.
+
+La deuxième priorité est de protéger les flux de transport et les données de bout en bout : segmentation, IPsec lorsque pertinent, TLS \cite{rfc8446} et authentification des services. Les traces UE indiquent \code{Selected integrity[2] ciphering[0]}, soit NIA2 et NEA0 dans cette configuration NAS. Il est recommandé d'évaluer une politique excluant le chiffrement nul lorsque le contexte et les équipements le permettent. L'échec initial SQN suivi d'un enregistrement réussi est compatible avec une resynchronisation.
+
+Enfin, il faut prévoir une gestion complète du cycle de vie des équipements : enrôlement, rotation des clés, révocation, journalisation, supervision et traitement des incidents. Un registre central signé peut être préférable si une seule organisation de confiance administre le site ; une blockchain permissionnée se justifie davantage lorsque plusieurs acteurs doivent partager l'audit et la gouvernance.
+\subsection{Limites expérimentales}
+Le réseau radio est simulé par UERANSIM \cite{ueransim}; les résultats de RTT ne sont donc pas extrapolables à une usine réelle. Le prototype n'est pas raccordé à la session PDU ; le contrat blockchain n'a pas été déployé. La comparaison HTTP/HTTPS, la résistance à une attaque radio, la disponibilité sous charge et les délais de consensus n'ont pas été évalués. L'échantillon de pings est limité et la matrice de risques reste qualitative.
+\section{Conclusion}
+Le laboratoire a permis de valider l'enregistrement d'un abonné légitime, la transmission des données et le refus d'un équipement inconnu. L'analyse GTP-U montre une exposition des flux ICMP sur N3 dans la configuration étudiée. Le prototype Ed25519 apporte une preuve de possession, une politique de révocation et une protection contre le rejeu. Les travaux futurs consistent à intégrer cette passerelle à un service 5G, déployer le contrat sur une chaîne de test et mesurer le coût de bout en bout. Les objectifs du projet sont ainsi traités par une combinaison d'observations réelles et d'une proposition clairement délimitée.
+\pagebloc
+\printbibliography[heading=bibintoc,title={Références bibliographiques}]
+\end{document}

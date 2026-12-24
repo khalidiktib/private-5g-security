@@ -1,0 +1,2 @@
+cryptography>=43,<48
+matplotlib>=3.8,<4

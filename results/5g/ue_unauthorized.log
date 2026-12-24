@@ -1,0 +1,22 @@
+Deploying component: 'ueransim-ue'
+[?2004h]0;root@23db4d6f5e17: /UERANSIM/buildroot@23db4d6f5e17:/UERANSIM/build# UERANSIM v3.2.6
+[2026-12-24 22:24:06.267] [nas] [[32minfo[m] UE switches to state [MM-DEREGISTERED/PLMN-SEARCH]
+[2026-12-24 22:24:06.268] [rrc] [[36mdebug[m] New signal detected for cell[1], total [1] cells in coverage
+[2026-12-24 22:24:06.269] [nas] [[32minfo[m] Selected plmn[001/01]
+[2026-12-24 22:24:06.269] [rrc] [[32minfo[m] Selected cell plmn[001/01] tac[1] category[SUITABLE]
+[2026-12-24 22:24:06.269] [nas] [[32minfo[m] UE switches to state [MM-DEREGISTERED/PS]
+[2026-12-24 22:24:06.269] [nas] [[32minfo[m] UE switches to state [MM-DEREGISTERED/NORMAL-SERVICE]
+[2026-12-24 22:24:06.269] [nas] [[36mdebug[m] Initial registration required due to [MM-DEREG-NORMAL-SERVICE]
+[2026-12-24 22:24:06.269] [nas] [[36mdebug[m] UAC access attempt is allowed for identity[0], category[MO_sig]
+[2026-12-24 22:24:06.269] [nas] [[36mdebug[m] Sending Initial Registration
+[2026-12-24 22:24:06.270] [nas] [[32minfo[m] UE switches to state [MM-REGISTER-INITIATED]
+[2026-12-24 22:24:06.270] [rrc] [[36mdebug[m] Sending RRC Setup Request
+[2026-12-24 22:24:06.271] [rrc] [[32minfo[m] RRC connection established
+[2026-12-24 22:24:06.271] [rrc] [[32minfo[m] UE switches to state [RRC-CONNECTED]
+[2026-12-24 22:24:06.271] [nas] [[32minfo[m] UE switches to state [CM-CONNECTED]
+[2026-12-24 22:24:06.290] [rrc] [[36mdebug[m] RRC Release received
+[2026-12-24 22:24:06.290] [nas] [[31m[1merror[m] Initial Registration failed [FIVEG_SERVICES_NOT_ALLOWED]
+[2026-12-24 22:24:06.290] [nas] [[32minfo[m] UE switches to state [5U3-ROAMING-NOT-ALLOWED]
+[2026-12-24 22:24:06.290] [nas] [[32minfo[m] UE switches to state [MM-DEREGISTERED/PS]
+[2026-12-24 22:24:06.290] [nas] [[32minfo[m] UE switches to state [CM-IDLE]
+[2026-12-24 22:24:06.290] [nas] [[32minfo[m] UE switches to state [MM-DEREGISTERED/NO-SUPI]

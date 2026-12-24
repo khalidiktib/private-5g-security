@@ -1,0 +1,8 @@
+scenario,expected,observed,evidence
+NG setup,success,PASS,5g/gnb.log
+Registered UE,registration and PDU session,PASS,5g/ue_authorized.log; 5g/ue_interfaces.txt
+Unknown subscriber,rejection,PASS: Registration reject [7],5g/amf_unauthorized.log; 5g/ue_unauthorized.log; 5g/unauthorized_interfaces.txt
+UPF connectivity,ICMP through UE interface,PASS: 5/5; RTT avg 2.442 ms,5g/ping_baseline.txt
+N3 capture,inspect GTP-U and inner ICMP,20 GTP-U packets; inner ICMP visible,5g/gtpu_capture.pcap; 5g/wireshark_gtpu.png
+HTTP TLS comparison,content visibility,NOT_RUN,
+Distributed blockchain,deployed contract,NOT_RUN,

@@ -1,0 +1,72 @@
+master: Pulling from herlesupreeth/docker_open5gs
+44136fa355b3: Already exists
+02163de04dd1: Pulling fs layer
+5bb95f03db89: Pulling fs layer
+c4b28ce0ddf9: Pulling fs layer
+613c385004c4: Pulling fs layer
+80b066edd1fa: Pulling fs layer
+5de60181e6cd: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+c9f8a43db873: Pulling fs layer
+b1b266dcf375: Pulling fs layer
+537f230c4e0c: Pulling fs layer
+a558ded00fac: Pulling fs layer
+5667b719d42a: Pulling fs layer
+86a51bb229bd: Pulling fs layer
+d4d52cda2186: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+4f4fb700ef54: Already exists
+b46d1e42d012: Download complete
+c4b28ce0ddf9: Download complete
+02163de04dd1: Download complete
+02163de04dd1: Pull complete
+5bb95f03db89: Download complete
+5de60181e6cd: Download complete
+c9f8a43db873: Download complete
+5667b719d42a: Download complete
+5bb95f03db89: Pull complete
+537f230c4e0c: Download complete
+80b066edd1fa: Download complete
+b1b266dcf375: Download complete
+86a51bb229bd: Download complete
+d4d52cda2186: Download complete
+a558ded00fac: Download complete
+613c385004c4: Download complete
+613c385004c4: Pull complete
+4f4fb700ef54: Pull complete
+c4b28ce0ddf9: Pull complete
+80b066edd1fa: Pull complete
+5de60181e6cd: Pull complete
+b1b266dcf375: Pull complete
+5667b719d42a: Pull complete
+c9f8a43db873: Pull complete
+537f230c4e0c: Pull complete
+a558ded00fac: Pull complete
+86a51bb229bd: Pull complete
+d4d52cda2186: Pull complete
+Digest: sha256:7c92cd60d40a3e41a2d6e211f297010851b60310a2237eb91d2501395c797766
+Status: Downloaded newer image for ghcr.io/herlesupreeth/docker_open5gs:master
+ghcr.io/herlesupreeth/docker_open5gs:master
+["docker_open5gs@sha256:7c92cd60d40a3e41a2d6e211f297010851b60310a2237eb91d2501395c797766","ghcr.io/herlesupreeth/docker_open5gs@sha256:7c92cd60d40a3e41a2d6e211f297010851b60310a2237eb91d2501395c797766"]
+master: Pulling from herlesupreeth/docker_ueransim
+474ecb38e189: Pulling fs layer
+0960ea50a7f2: Pulling fs layer
+685deb020921: Pulling fs layer
+b33e473890f6: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+4f4fb700ef54: Already exists
+474ecb38e189: Download complete
+685deb020921: Download complete
+0960ea50a7f2: Download complete
+44136fa355b3: Already exists
+6ab9e1220cd3: Download complete
+b33e473890f6: Download complete
+b33e473890f6: Pull complete
+685deb020921: Pull complete
+0960ea50a7f2: Pull complete
+4f4fb700ef54: Pull complete
+474ecb38e189: Pull complete
+Digest: sha256:cb0ccd058a5a4f11ba0d1721c848c7406a815c3fa68ff3416f324776f359f2b6
+Status: Downloaded newer image for ghcr.io/herlesupreeth/docker_ueransim:master
+ghcr.io/herlesupreeth/docker_ueransim:master
+["docker_ueransim@sha256:cb0ccd058a5a4f11ba0d1721c848c7406a815c3fa68ff3416f324776f359f2b6","ghcr.io/herlesupreeth/docker_ueransim@sha256:cb0ccd058a5a4f11ba0d1721c848c7406a815c3fa68ff3416f324776f359f2b6"]

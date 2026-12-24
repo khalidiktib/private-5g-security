@@ -1,0 +1,6 @@
+scenario,expected,observed,pass
+Autorisé,True,True,True
+Inconnu,False,False,True
+Signature incorrecte,False,False,True
+Rejeu,False,False,True
+Révoqué,False,False,True

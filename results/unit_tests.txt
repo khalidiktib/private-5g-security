@@ -1,0 +1,12 @@
+test_expired (test_auth.TestAuth.test_expired) ... ok
+test_replay (test_auth.TestAuth.test_replay) ... ok
+test_revoked (test_auth.TestAuth.test_revoked) ... ok
+test_tampered (test_auth.TestAuth.test_tampered) ... ok
+test_unknown (test_auth.TestAuth.test_unknown) ... ok
+test_valid (test_auth.TestAuth.test_valid) ... ok
+test_wrong_signature (test_auth.TestAuth.test_wrong_signature) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
